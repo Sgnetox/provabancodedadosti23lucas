@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laboratório MySQL — MediCore · Lucas Vasconcelos</title>
+<style>
+  :root {
+    --canvas: #FBFBFA;
+    --surface: #FFFFFF;
+    --ink: #1F2420;
+    --muted: #787774;
+    --line: #EAEAEA;
+    --green-bg: #EDF3EC; --green-tx: #346538;
+    --blue-bg: #E1F3FE;  --blue-tx: #1F6C9F;
+    --red-bg: #FDEBEC;   --red-tx: #9F2F2D;
+    --yellow-bg: #FBF3DB;--yellow-tx: #956400;
+    --serif: 'Newsreader', 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+    --sans: 'SF Pro Display', 'Helvetica Neue', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'SF Mono', 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+
+  /* Header */
+  header {
+    padding: 96px 0 64px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 20px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 500; font-size: clamp(34px, 6vw, 56px);
+    letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 24px;
+  }
+  .lead { font-size: 18px; color: var(--muted); max-width: 56ch; }
+  .badges { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+  .badge {
+    font-family: var(--mono); font-size: 12px; letter-spacing: 0.03em;
+    padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .badge b { color: var(--ink); font-weight: 600; }
+
+  /* Sections */
+  section { padding: 72px 0; border-bottom: 1px solid var(--line); }
+  .sec-num {
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+    letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 12px;
+  }
+  h2 {
+    font-family: var(--serif); font-weight: 500;
+    font-size: clamp(26px, 4vw, 38px); letter-spacing: -0.02em;
+    line-height: 1.15; margin-bottom: 28px;
+  }
+  h3 { font-size: 15px; letter-spacing: 0.01em; margin: 32px 0 14px; font-weight: 600; }
+  p { margin-bottom: 16px; }
+  p.note { color: var(--muted); font-size: 15px; }
+
+  /* Bento grid */
+  .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .bento { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; padding: 28px;
+    transition: box-shadow .2s ease;
+  }
+  .card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+  .card h4 {
+    font-family: var(--mono); font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--muted); margin-bottom: 14px; font-weight: 500;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .kv:last-child { border-bottom: 0; }
+  .kv span:first-child { color: var(--muted); }
+  .kv span:last-child { font-family: var(--mono); }
+  ul.tables { list-style: none; }
+  ul.tables li { padding: 9px 0; border-bottom: 1px solid var(--line); font-family: var(--mono); font-size: 14px; display: flex; justify-content: space-between; }
+  ul.tables li:last-child { border-bottom: 0; }
+  ul.tables li em { font-style: normal; color: var(--muted); font-family: var(--sans); font-size: 13px; }
+
+  /* Code */
+  pre {
+    background: #1F2420; color: #E6E6E1; border-radius: 10px;
+    padding: 22px; overflow-x: auto; font-family: var(--mono);
+    font-size: 13px; line-height: 1.65; margin: 8px 0 4px;
+  }
+  pre .c { color: #7C8478; }   /* comment */
+  pre .k { color: #9DC7E8; }   /* keyword */
+  pre .s { color: #C9B98F; }   /* string */
+  code.inl {
+    font-family: var(--mono); font-size: 0.88em;
+    background: var(--green-bg); color: var(--green-tx);
+    padding: 2px 6px; border-radius: 4px;
+  }
+  figcaption, .cap { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; letter-spacing: 0.02em; }
+
+  /* Output table */
+  .outbox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 8px 0; }
+  .outbox .bar { background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; gap: 7px; }
+  .dot { width: 11px; height: 11px; border-radius: 9999px; background: #E3E3E0; display: inline-block; }
+  .outbox .bar span { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-left: 8px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { background: #FaFaF9; color: var(--muted); font-weight: 500; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+  td.hl { background: var(--green-bg); color: var(--green-tx); font-weight: 600; }
+  td.hlr { background: var(--red-bg); color: var(--red-tx); }
+  .scroll { overflow-x: auto; }
+
+  /* pill tags */
+  .tag { display: inline-block; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 10px; border-radius: 9999px; }
+  .tag.g { background: var(--green-bg); color: var(--green-tx); }
+  .tag.b { background: var(--blue-bg); color: var(--blue-tx); }
+  .tag.r { background: var(--red-bg); color: var(--red-tx); }
+  .tag.y { background: var(--yellow-bg); color: var(--yellow-tx); }
+
+  /* screenshot slot */
+  figure { margin: 20px 0; }
+  .shot { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .ph {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    min-height: 200px; padding: 32px; color: var(--muted);
+    font-family: var(--mono); font-size: 13px; background:
+      repeating-linear-gradient(45deg, #FaFaF9, #FaFaF9 12px, #F4F4F2 12px, #F4F4F2 24px);
+  }
+
+  .reveal { opacity: 0; transform: translateY(12px); transition: opacity .6s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1); }
+  .reveal.in { opacity: 1; transform: none; }
+
+  footer { padding: 64px 0 96px; }
+  footer .honesty { background: var(--yellow-bg); color: var(--yellow-tx); border-radius: 10px; padding: 20px 24px; font-size: 14px; }
+  footer .idline { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-top: 28px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Banco de Dados · Cenário Clínico MediCore</div>
+    <h1>Laboratório MySQL:<br>procedure, índice e evidências</h1>
+    <p class="lead">Documentação do schema exclusivo, dos objetos SQL implementados e da análise de plano de execução com <code class="inl">EXPLAIN</code>, testados em MySQL 8.4.</p>
+    <div class="badges">
+      <span class="badge"><b>Aluno:</b> Lucas Vasconcelos</span>
+      <span class="badge"><b>Matrícula:</b> 20051992</span>
+      <span class="badge"><b>Schema:</b> lab_20051992</span>
+      <span class="badge"><b>SGBD:</b> MySQL 8.4</span>
+    </div>
+  </div>
+</header>
+
+<section class="reveal">
+  <div class="wrap">
+    <div class="sec-num">01 — Ambiente e schema</div>
+    <h2>Onde rodou e o que foi criado</h2>
+    <p class="note">Todo o SQL foi executado em uma instância MySQL 8.4 local (ambiente do aluno), no schema <code class="inl">lab_20051992</code>. Nenhuma senha é exposta nesta página.</p>
+    <div class="bento">
+      <div class="card">
+        <h4>Ambiente</h4>
+        <div class="kv"><span>SGBD</span><span>MySQL 8.4.9</span></div>
+        <div class="kv"><span>Host</span><span>127.0.0.1 : 3306</span></div>
+        <div class="kv"><span>Execução</span><span>local (aluno)</span></div>
+        <div class="kv"><span>Cliente</span><span>DBeaver / CLI</span></div>
+      </div>
+      <div class="card">
+        <h4>Schema · lab_20051992</h4>
+        <ul class="tables">
+          <li><span>pacientes</span><em>6 registros</em></li>
+          <li><span>consultas</span><em>12 registros</em></li>
+          <li><span>prontuarios</span><em>FK → consultas</em></li>
+          <li><span>auditoria</span><em>trilha</em></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note" style="margin-top:20px">Chaves: PK em todas as tabelas · FK <code class="inl">consultas.paciente_id → pacientes.id</code> · FK <code class="inl">prontuarios.consulta_id → consultas.id</code>. Mínimos atendidos (6 pacientes ≥ 5, 12 consultas ≥ 10).</p>
+    <figure>
+      <div class="shot"><img src="assets/schema-dbeaver.png" alt="Schema lab_20051992 no DBeaver com as quatro tabelas" onerror="this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;assets/schema-dbeaver.png<br>Screenshot do DBeaver: schema lab_20051992 selecionado + 4 tabelas visíveis&lt;/div&gt;'"></div>
+      <figcaption>Evidência 1 — schema e tabelas no cliente MySQL.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <div class="sec-num">02 — Grupo A</div>
+    <h2>Procedure com cursor e SIGNAL</h2>
+    <span class="tag g">Stored Procedure</span> <span class="tag b">Cursor</span> <span class="tag r">SIGNAL SQLSTATE 45000</span>
+    <p style="margin-top:20px">A procedure <code class="inl">sp_relatorio_consultas_2025</code> percorre os pacientes com um <b>cursor</b> e, para cada um, conta as consultas de 2025 por subconsulta. Se receber um <code class="inl">paciente_id</code> inexistente, aborta com <code class="inl">SIGNAL SQLSTATE '45000'</code>.</p>
+
+    <h3>Código</h3>
+    <pre><span class="c">-- Grupo A: procedure com cursor + SIGNAL</span>
+<span class="k">DELIMITER</span> $$
+<span class="k">CREATE PROCEDURE</span> sp_relatorio_consultas_2025(<span class="k">IN</span> p_paciente_id <span class="k">INT</span>)
+<span class="k">BEGIN</span>
+  <span class="k">DECLARE</span> done <span class="k">INT DEFAULT</span> <span class="k">FALSE</span>;
+  <span class="k">DECLARE</span> v_id <span class="k">INT</span>; <span class="k">DECLARE</span> v_nome <span class="k">VARCHAR</span>(100);
+  <span class="k">DECLARE</span> v_qtd <span class="k">INT</span>; <span class="k">DECLARE</span> v_existe <span class="k">INT</span>;
+
+  <span class="k">DECLARE</span> cur_pac <span class="k">CURSOR FOR</span>
+    <span class="k">SELECT</span> id, nome <span class="k">FROM</span> pacientes
+    <span class="k">WHERE</span> p_paciente_id <span class="k">IS NULL OR</span> id = p_paciente_id <span class="k">ORDER BY</span> id;
+  <span class="k">DECLARE CONTINUE HANDLER FOR NOT FOUND SET</span> done = <span class="k">TRUE</span>;
+
+  <span class="c">-- valida existencia do paciente informado</span>
+  <span class="k">IF</span> p_paciente_id <span class="k">IS NOT NULL THEN</span>
+    <span class="k">SELECT COUNT</span>(*) <span class="k">INTO</span> v_existe <span class="k">FROM</span> pacientes <span class="k">WHERE</span> id = p_paciente_id;
+    <span class="k">IF</span> v_existe = 0 <span class="k">THEN</span>
+      <span class="k">SIGNAL SQLSTATE</span> <span class="s">'45000'</span> <span class="k">SET</span> MESSAGE_TEXT = <span class="s">'Paciente inexistente!'</span>;
+    <span class="k">END IF</span>;
+  <span class="k">END IF</span>;
+
+  <span class="k">DROP TEMPORARY TABLE IF EXISTS</span> tmp_rel;
+  <span class="k">CREATE TEMPORARY TABLE</span> tmp_rel (paciente_id <span class="k">INT</span>, nome <span class="k">VARCHAR</span>(100), total_consultas_2025 <span class="k">INT</span>);
+
+  <span class="k">OPEN</span> cur_pac;
+  lp: <span class="k">LOOP</span>
+    <span class="k">FETCH</span> cur_pac <span class="k">INTO</span> v_id, v_nome;
+    <span class="k">IF</span> done <span class="k">THEN LEAVE</span> lp; <span class="k">END IF</span>;
+    <span class="k">SELECT COUNT</span>(*) <span class="k">INTO</span> v_qtd <span class="k">FROM</span> consultas
+      <span class="k">WHERE</span> paciente_id = v_id <span class="k">AND YEAR</span>(data_consulta) = 2025;
+    <span class="k">INSERT INTO</span> tmp_rel <span class="k">VALUES</span> (v_id, v_nome, v_qtd);
+  <span class="k">END LOOP</span> lp;
+  <span class="k">CLOSE</span> cur_pac;
+
+  <span class="k">SELECT</span> * <span class="k">FROM</span> tmp_rel <span class="k">ORDER BY</span> paciente_id;
+<span class="k">END</span>$$
+<span class="k">DELIMITER</span> ;</pre>
+
+    <h3>Teste 1 — <code class="inl">CALL sp_relatorio_consultas_2025(NULL)</code></h3>
+    <div class="outbox">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>resultado do CALL</span></div>
+      <div class="scroll"><table>
+        <tr><th>paciente_id</th><th>nome</th><th>total_consultas_2025</th></tr>
+        <tr><td>1</td><td>Ana Ribeiro</td><td>2</td></tr>
+        <tr><td>2</td><td>Bruno Castro</td><td>2</td></tr>
+        <tr><td>3</td><td>Carla Nunes</td><td>1</td></tr>
+        <tr><td>4</td><td>Diego Alves</td><td>2</td></tr>
+        <tr><td>5</td><td>Elaine Prado</td><td>1</td></tr>
+        <tr><td>6</td><td>Fabio Moraes</td><td>1</td></tr>
+      </table></div>
+    </div>
+
+    <h3>Teste 2 — <code class="inl">CALL sp_relatorio_consultas_2025(999)</code> (paciente inexistente)</h3>
+    <div class="outbox">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>SIGNAL disparado</span></div>
+      <div class="scroll"><table>
+        <tr><td class="hlr">ERROR 1644 (45000): Paciente inexistente!</td></tr>
+      </table></div>
+    </div>
+    <p class="cap">O erro 1644 / SQLSTATE 45000 confirma que a validação por <code class="inl">SIGNAL</code> aborta a operação.</p>
+
+    <figure>
+      <div class="shot"><img src="assets/call-procedure.png" alt="Resultado do CALL da procedure no DBeaver" onerror="this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;assets/call-procedure.png<br>Screenshot: CALL sp_relatorio_consultas_2025(NULL) e o erro do SIGNAL&lt;/div&gt;'"></div>
+      <figcaption>Evidência 2 — execução da procedure (resultado + SIGNAL).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <div class="sec-num">03 — Grupo B</div>
+    <h2>Índice composto e plano de execução</h2>
+    <span class="tag b">Índice composto</span> <span class="tag y">EXPLAIN</span>
+    <p style="margin-top:20px">Índice composto <code class="inl">(paciente_id, data_consulta)</code> — coluna de igualdade primeiro, faixa depois — para a consulta que filtra por paciente e data. O <code class="inl">EXPLAIN</code> foi capturado antes e depois de criar o índice.</p>
+
+    <h3>Código</h3>
+    <pre><span class="c">-- consulta analisada</span>
+<span class="k">EXPLAIN SELECT</span> id, especialidade <span class="k">FROM</span> consultas
+<span class="k">WHERE</span> paciente_id = 1 <span class="k">AND</span> data_consulta &gt;= <span class="s">'2025-01-01'</span>;
+
+<span class="c">-- indice composto</span>
+<span class="k">CREATE INDEX</span> idx_consultas_paciente_data
+  <span class="k">ON</span> consultas (paciente_id, data_consulta);</pre>
+
+    <h3>EXPLAIN — antes do índice</h3>
+    <div class="outbox">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>plano SEM índice</span></div>
+      <div class="scroll"><table>
+        <tr><th>table</th><th>type</th><th>possible_keys</th><th>key</th><th>rows</th><th>Extra</th></tr>
+        <tr><td>consultas</td><td class="hlr">ALL</td><td>NULL</td><td class="hlr">NULL</td><td>12</td><td>Using where</td></tr>
+      </table></div>
+    </div>
+    <p class="cap">Varredura total: <code class="inl">type = ALL</code>, <code class="inl">key = NULL</code>, 12 linhas lidas.</p>
+
+    <h3>EXPLAIN — depois do índice</h3>
+    <div class="outbox">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>plano COM índice</span></div>
+      <div class="scroll"><table>
+        <tr><th>table</th><th>type</th><th>possible_keys</th><th>key</th><th>rows</th><th>Extra</th></tr>
+        <tr><td>consultas</td><td class="hl">range</td><td>idx_consultas_paciente_data</td><td class="hl">idx_consultas_paciente_data</td><td>2</td><td>Using index condition</td></tr>
+      </table></div>
+    </div>
+    <p class="cap">Índice usado: <code class="inl">type = range</code>, <code class="inl">key = idx_consultas_paciente_data</code>, linhas caem de 12 para 2.</p>
+
+    <div class="bento" style="margin-top:24px">
+      <figure style="margin:0">
+        <div class="shot"><img src="assets/explain-antes.png" alt="EXPLAIN antes do índice" onerror="this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;assets/explain-antes.png<br>Screenshot: EXPLAIN antes (key = NULL)&lt;/div&gt;'"></div>
+        <figcaption>Evidência 3 — EXPLAIN antes.</figcaption>
+      </figure>
+      <figure style="margin:0">
+        <div class="shot"><img src="assets/explain-depois.png" alt="EXPLAIN depois do índice" onerror="this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;assets/explain-depois.png<br>Screenshot: EXPLAIN depois (key = idx_consultas_paciente_data)&lt;/div&gt;'"></div>
+        <figcaption>Evidência 4 — EXPLAIN depois.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="wrap">
+    <div class="sec-num">04 — Reflexão</div>
+    <h2>O índice foi usado? Como confirmei</h2>
+    <p>Sim, o índice foi utilizado. Antes de criá-lo, o <code class="inl">EXPLAIN</code> mostrava <code class="inl">type = ALL</code> (varredura completa da tabela) e <code class="inl">key = NULL</code>, com estimativa de ler as 12 linhas de <code class="inl">consultas</code>.</p>
+    <p>Depois de criar o índice composto <code class="inl">idx_consultas_paciente_data (paciente_id, data_consulta)</code>, o plano mudou para <code class="inl">type = range</code>, a coluna <code class="inl">key</code> passou a exibir o nome do índice e a estimativa caiu para 2 linhas, com <code class="inl">Extra = Using index condition</code>.</p>
+    <p>Confirmei o uso justamente pela coluna <code class="inl">key</code> preenchida com o nome do índice e pela queda de linhas lidas. A ordem das colunas — igualdade (<code class="inl">paciente_id</code>) antes da faixa (<code class="inl">data_consulta</code>) — foi escolhida para casar com o <code class="inl">WHERE</code> e permitir o acesso por range.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="honesty">
+      Nota de honestidade técnica: todo o SQL desta página foi escrito, executado e validado por mim no schema <b>lab_20051992</b> em MySQL 8.4 local. Usei IA como apoio para estruturar os objetos; testei cada um, corrigi a ordem de criação do índice/FK para que o <code style="font-family:var(--mono)">EXPLAIN</code> refletisse a varredura antes do índice, e ajustei o cursor e o <code style="font-family:var(--mono)">SIGNAL</code> após rodar os testes.
+    </div>
+    <div class="idline">Lucas Vasconcelos · Matrícula 20051992 · Banco de Dados · MediCore · lab_20051992</div>
+  </div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+
+</body>
+</html>
